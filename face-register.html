@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Self Registration</title>
+  <style>
+    body { font-family: Arial; text-align: center; }
+    video { width: 320px; border: 2px solid black; }
+    input, button { padding: 10px; margin: 10px; }
+  </style>
+</head>
+<body>
+
+<h2>Register Yourself</h2>
+
+<input id="name" type="text" placeholder="Enter your name" /><br>
+
+<video id="video" autoplay playsinline></video><br>
+
+<button id="capture">Capture & Register</button>
+
+<p id="status"></p>
+
+<script>
+  const video = document.getElementById("video");
+  const nameInput = document.getElementById("name");
+  const status = document.getElementById("status");
+
+  // Start camera
+  navigator.mediaDevices.getUserMedia({ video: true })
+    .then(stream => {
+      video.srcObject = stream;
+      video.play();
+    })
+    .catch(err => {
+      status.innerText = "Camera error: " + err;
+      console.error(err);
+    });
+
+  document.getElementById("capture").onclick = async () => {
+    if (!nameInput.value.trim()) {
+      alert("Please enter your name");
+      return;
+    }
+
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext("2d").drawImage(video, 0, 0);
+
+    const blob = await new Promise(resolve =>
+      canvas.toBlob(resolve, "image/jpeg")
+    );
+
+    const formData = new FormData();
+    formData.append("name", nameInput.value);
+    formData.append("photo", blob);
+
+    status.innerText = "Registering...";
+
+    fetch("/face-register", {
+      method: "POST",
+      body: formData
+    })
+    .then(res => res.json())
+    .then(data => {
+      status.innerText = `Registered successfully: ${data.name}`;
+    })
+    .catch(() => {
+      status.innerText = "Registration failed";
+    });
+  };
+</script>
+
+</body>
+</html>
