@@ -1,0 +1,41 @@
+<script>
+const backendIP = "YOUR_PC_IP"; // <-- replace with your PC's LAN IP
+
+function onScanSuccess(decodedText) {
+  fetch(`http://${backendIP}:5000/attendee/${decodedText}`)
+    .then(res => res.json())
+    .then(data => {
+      if (data.error) {
+        document.getElementById("info").innerHTML = "<p>Attendee not found</p>";
+      } else {
+        document.getElementById("info").innerHTML = `
+          <h3>${data.name}</h3>
+          <img src="http://${backendIP}:5000/${data.photo}" width="300">
+        `;
+      }
+    })
+    .catch(err => {
+      document.getElementById("info").innerHTML = "<p>Error fetching attendee</p>";
+      console.error(err);
+    });
+}
+
+// Try environment (back camera) first, fallback to user (front camera)
+const html5QrCode = new Html5Qrcode("reader");
+
+Html5Qrcode.getCameras().then(cameras => {
+  let cameraId = cameras.length ? cameras[0].id : null;
+  if (!cameraId) {
+    alert("No camera found");
+    return;
+  }
+  html5QrCode.start(
+    cameraId,
+    { fps: 10, qrbox: 250 },
+    onScanSuccess
+  ).catch(err => console.error("QR start failed:", err));
+}).catch(err => {
+  alert("Camera access failed");
+  console.error(err);
+});
+</script>
